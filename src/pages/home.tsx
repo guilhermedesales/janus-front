@@ -1,8 +1,18 @@
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
 function Home() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Redirect to focus page
+    navigate("/focus", { replace: true });
+  }, [navigate]);
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100">
-      <h1 className="text-4xl font-bold mb-4">Bem-vindo à Página Inicial!</h1>
-      <p className="text-lg text-gray-700">Você está logado com sucesso.</p>
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <p className="mt-4 text-gray-600">Redirecionando para o modo foco...</p>
     </div>
   );
 }

@@ -1,14 +1,94 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
   html, body, #root {
     @apply h-full w-full m-0 p-0;
   }
   
   body {
-    font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+    @apply bg-slate-50 text-slate-900 transition-colors duration-300;
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  .dark body {
+    @apply bg-slate-950 text-slate-100;
+  }
+
+  button:not(:disabled),
+  [role="button"],
+  a[href],
+  summary,
+  select:not(:disabled),
+  input[type="range"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  *:focus-visible {
+    @apply outline-none;
+  }
+}
+
+@layer utilities {
+  @keyframes janus-shimmer {
+    0% {
+      transform: translateX(-180%);
+    }
+
+    100% {
+      transform: translateX(220%);
+    }
+  }
+
+  .animate-janus-shimmer {
+    animation: janus-shimmer 1.35s linear infinite;
+  }
+
+  .janus-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(148 163 184 / 0.55) transparent;
+  }
+
+  .janus-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .janus-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .janus-scrollbar::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(148 163 184 / 0.65);
+  }
+
+  .janus-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgb(100 116 139 / 0.8);
+  }
+
+  .dark .janus-scrollbar {
+    scrollbar-color: rgb(71 85 105 / 0.75) transparent;
+  }
+
+  .dark .janus-scrollbar::-webkit-scrollbar-thumb {
+    background: rgb(71 85 105 / 0.75);
+  }
+
+  .dark .janus-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgb(100 116 139 / 0.85);
   }
 }
 

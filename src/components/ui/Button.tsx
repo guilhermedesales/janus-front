@@ -24,29 +24,31 @@ export default function Button({
     transition-all duration-300 ease-in-out
     disabled:opacity-50 disabled:cursor-not-allowed
     flex items-center justify-center gap-2
-    relative overflow-hidden
+    relative overflow-hidden cursor-pointer
     hover:scale-[1.02] active:scale-[0.98]
   `;
 
   const variants = {
     primary: `
       bg-teal-600 text-white shadow-lg hover:shadow-xl
+      dark:bg-sky-500 dark:hover:bg-sky-400
       transform hover:-translate-y-0.5
     `,
     secondary: `
-      bg-purple-600 text-white shadow-lg hover:shadow-xl
+      bg-indigo-600 text-white shadow-lg hover:shadow-xl
+      dark:bg-indigo-500 dark:hover:bg-indigo-400
       transform hover:-translate-y-0.5
     `,
     outline: `
       bg-transparent border-2 border-gray-200
-      hover:border-purple-500 hover:text-purple-600
-      text-gray-700
+      hover:border-blue-500 hover:text-blue-600
+      text-gray-700 dark:text-slate-200 dark:border-slate-700 dark:hover:border-sky-500 dark:hover:text-sky-300
     `,
   };
 
   const gradientColors = {
-    primary: "from-teal-400 to-teal-600",
-    secondary: "from-purple-400 to-purple-600",
+    primary: "from-cyan-400 to-sky-600",
+    secondary: "from-indigo-400 to-violet-600",
     outline: "",
   };
 

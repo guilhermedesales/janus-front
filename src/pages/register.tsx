@@ -2,17 +2,19 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Target, Heart, Zap } from "lucide-react";
-import { register } from "../service/auth.service";
+import { useAuth } from "../auth";
+import { PASSWORD_POLICY_MESSAGE, isStrongPassword } from "../auth/utils/passwordUtils";
+import { getSistemaIdOrThrow } from "../auth/utils/systemUtils";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import AnimatedLogo from "../components/auth/AnimatedLogo";
-import AnimatedBackground from "../components/auth/AnimatedBackground";
-import WaveDivider from "../components/auth/WaveDivider";
+import { getApiErrorMessage } from "../service/api";
 
 type Goal = "foco" | "relaxar" | "ambos" | null;
 
 function Register() {
   const navigate = useNavigate();
+  const { registerFlow } = useAuth();
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -44,8 +46,8 @@ function Register() {
   async function registrar(event: React.FormEvent) {
     event.preventDefault();
 
-    if (!objetivo) {
-      setError("Por favor, selecione seu objetivo principal");
+    if (!isStrongPassword(senha)) {
+      setError(PASSWORD_POLICY_MESSAGE);
       return;
     }
 
@@ -53,23 +55,29 @@ function Register() {
     setError(null);
 
     try {
-      await register({ nome, email, senha });
+      await registerFlow({
+        nome,
+        email,
+        senha,
+        sistemaId: getSistemaIdOrThrow(),
+      });
+
       navigate("/login");
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Erro ao registrar");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Nao foi possivel concluir o cadastro."));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden">
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-gray-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Lado Esquerdo - Animação com Logo */}
       <motion.div
         initial={{ x: -100, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className="hidden lg:flex flex-1 bg-linear-to-br from-gray-50 to-gray-100 flex-col items-center justify-center p-8 relative overflow-hidden"
+        className="relative hidden flex-1 flex-col items-center justify-center overflow-hidden bg-linear-to-br from-gray-50 to-gray-100 p-8 dark:from-slate-900 dark:to-slate-950 lg:flex"
         style={{ clipPath: "url(#wave-clip-right)" }}
       >
         {/* <WaveDivider side="right" /> */}
@@ -81,8 +89,10 @@ function Register() {
           transition={{ delay: 0.4, duration: 0.8 }}
           className="mt-12 text-center space-y-4 z-10"
         >
-          <h3 className="text-3xl font-bold text-gray-900">Comece Sua Jornada</h3>
-          <p className="text-gray-600 max-w-md">
+          <h3 className="text-3xl font-bold text-gray-900 dark:text-slate-100">
+            Comece Sua Jornada
+          </h3>
+          <p className="max-w-md text-gray-600 dark:text-slate-400">
             Crie sua conta e descubra como o Janus pode transformar sua produtividade e bem-estar.
           </p>
         </motion.div>
@@ -93,9 +103,9 @@ function Register() {
         initial={{ x: 100, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className="flex-1 bg-white flex items-center justify-center p-8 overflow-y-auto relative"
+        className="relative flex flex-1 items-center justify-center overflow-y-auto bg-white p-8 dark:bg-slate-950"
       >
-        <div className="w-full max-w-md space-y-8 py-8">
+        <div className="mx-auto w-full max-w-md space-y-8 py-8">
           {/* Logo e Título */}
           <motion.div
             initial={{ y: -20, opacity: 0 }}
@@ -111,10 +121,10 @@ function Register() {
                   className="w-full h-full object-contain brightness-0 invert"
                 />
               </div>
-              <h1 className="text-2xl font-bold text-gray-900">Janus</h1>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Janus</h1>
             </div>
-            <h2 className="text-3xl font-bold text-gray-900">Criar conta</h2>
-            <p className="text-gray-600">Configure seu perfil para começar</p>
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-slate-100">Criar conta</h2>
+            <p className="text-gray-600 dark:text-slate-400">Configure seu perfil para começar</p>
           </motion.div>
 
           {/* Formulário */}
@@ -129,7 +139,7 @@ function Register() {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm"
+                className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-300"
               >
                 {error}
               </motion.div>
@@ -156,12 +166,16 @@ function Register() {
             <Input
               type="password"
               label="Senha"
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Minimo 8 caracteres"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               required
-              minLength={6}
+              minLength={8}
             />
+
+            <p className="-mt-3 text-xs text-gray-500 dark:text-slate-400">
+              {PASSWORD_POLICY_MESSAGE}
+            </p>
 
             {/* Seleção de Objetivo */}
             <div className="space-y-3">
@@ -177,24 +191,36 @@ function Register() {
                   const colorClasses = {
                     foco: {
                       border: isSelected
-                        ? "border-blue-500 bg-blue-50 shadow-md"
-                        : "border-gray-200 hover:border-blue-300",
-                      icon: isSelected ? "text-blue-600" : "text-gray-400",
-                      text: isSelected ? "text-blue-900" : "text-gray-700",
+                        ? "border-blue-500 bg-blue-50 shadow-md dark:border-blue-400 dark:bg-blue-900/35"
+                        : "border-gray-200 bg-white hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-blue-400",
+                      icon: isSelected
+                        ? "text-blue-600 dark:text-blue-300"
+                        : "text-gray-400 dark:text-slate-500",
+                      text: isSelected
+                        ? "text-blue-900 dark:text-blue-200"
+                        : "text-gray-700 dark:text-slate-200",
                     },
                     relaxar: {
                       border: isSelected
-                        ? "border-pink-500 bg-pink-50 shadow-md"
-                        : "border-gray-200 hover:border-pink-300",
-                      icon: isSelected ? "text-pink-600" : "text-gray-400",
-                      text: isSelected ? "text-pink-900" : "text-gray-700",
+                        ? "border-pink-500 bg-pink-50 shadow-md dark:border-pink-400 dark:bg-pink-900/35"
+                        : "border-gray-200 bg-white hover:border-pink-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-pink-400",
+                      icon: isSelected
+                        ? "text-pink-600 dark:text-pink-300"
+                        : "text-gray-400 dark:text-slate-500",
+                      text: isSelected
+                        ? "text-pink-900 dark:text-pink-200"
+                        : "text-gray-700 dark:text-slate-200",
                     },
                     ambos: {
                       border: isSelected
-                        ? "border-purple-500 bg-purple-50 shadow-md"
-                        : "border-gray-200 hover:border-purple-300",
-                      icon: isSelected ? "text-purple-600" : "text-gray-400",
-                      text: isSelected ? "text-purple-900" : "text-gray-700",
+                        ? "border-purple-500 bg-purple-50 shadow-md dark:border-purple-400 dark:bg-purple-900/35"
+                        : "border-gray-200 bg-white hover:border-purple-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-purple-400",
+                      icon: isSelected
+                        ? "text-purple-600 dark:text-purple-300"
+                        : "text-gray-400 dark:text-slate-500",
+                      text: isSelected
+                        ? "text-purple-900 dark:text-purple-200"
+                        : "text-gray-700 dark:text-slate-200",
                     },
                   };
 
@@ -216,7 +242,9 @@ function Register() {
                       <Icon size={24} className={colors.icon} />
                       <div>
                         <div className={`font-semibold text-sm ${colors.text}`}>{goal.label}</div>
-                        <div className="text-xs text-gray-500 mt-1">{goal.description}</div>
+                        <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+                          {goal.description}
+                        </div>
                       </div>
                     </motion.button>
                   );
@@ -236,11 +264,11 @@ function Register() {
             transition={{ delay: 0.6, duration: 0.6 }}
             className="text-center"
           >
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-slate-400">
               Já tem uma conta?{" "}
               <button
                 onClick={() => navigate("/login")}
-                className="text-purple-600 hover:text-purple-700 font-semibold transition-colors"
+                className="font-semibold text-purple-600 transition-colors hover:text-purple-700 dark:text-purple-300 dark:hover:text-purple-200"
               >
                 Entrar
               </button>

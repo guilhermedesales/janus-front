@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { login } from "../service/auth.service";
+import { useAuth } from "../auth";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import AnimatedBackground from "../components/auth/AnimatedBackground";
 import WaveDivider from "../components/auth/WaveDivider";
+import { getApiErrorMessage } from "../service/api";
+import { getSistemaIdOrThrow } from "../auth/utils/systemUtils";
 
 function Login() {
   const navigate = useNavigate();
+  const { startLoginFlow } = useAuth();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [loading, setLoading] = useState(false);
@@ -20,24 +23,28 @@ function Login() {
     setError(null);
 
     try {
-      const response = await login({ email, senha });
-      console.log("JWT:", response.token);
-      navigate("/home");
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Erro ao fazer login");
+      await startLoginFlow({
+        email,
+        senha,
+        sistemaId: getSistemaIdOrThrow(),
+      });
+
+      navigate("/login/verificacao");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Nao foi possivel iniciar o login."));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden">
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-gray-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Lado Esquerdo - Formulário */}
       <motion.div
         initial={{ x: -100, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className="flex-1 bg-white flex items-center justify-center p-8 relative z-10"
+        className="relative z-10 flex flex-1 items-center justify-center bg-slate-50 p-8 dark:bg-slate-950"
       >
         <div className="w-full max-w-md space-y-8">
           {/* Logo Centralizada */}
@@ -48,7 +55,7 @@ function Login() {
             className="flex flex-col items-center mb-8"
           >
             <img src="/logo.png" alt="Janus" className="w-20 h-20 mb-3" />
-            <h1 className="text-3xl font-bold text-gray-900">Janus</h1>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100">Janus</h1>
           </motion.div>
 
           {/* Título */}
@@ -58,8 +65,12 @@ function Login() {
             transition={{ delay: 0.3, duration: 0.6 }}
             className="space-y-2 text-center"
           >
-            <h2 className="text-3xl font-bold text-gray-900">Bem-vindo de volta</h2>
-            <p className="text-gray-600">Entre para continuar sua jornada de produtividade</p>
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-slate-100">
+              Bem-vindo de volta
+            </h2>
+            <p className="text-gray-600 dark:text-slate-400">
+              Entre para continuar sua jornada de produtividade
+            </p>
           </motion.div>
 
           {/* Formulário */}
@@ -74,7 +85,7 @@ function Login() {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm"
+                className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-300"
               >
                 {error}
               </motion.div>
@@ -101,8 +112,18 @@ function Login() {
             />
 
             <Button type="submit" variant="primary" isLoading={loading} showArrow>
-              Entrar
+              Entrar e receber código
             </Button>
+
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => navigate("/esqueci-senha")}
+                className="text-sm font-medium text-teal-600 transition-colors hover:text-teal-700 dark:text-teal-300 dark:hover:text-teal-200"
+              >
+                Esqueci minha senha
+              </button>
+            </div>
           </motion.form>
 
           {/* Link para Registro */}
@@ -112,11 +133,11 @@ function Login() {
             transition={{ delay: 0.6, duration: 0.6 }}
             className="text-center"
           >
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-slate-400">
               Não tem uma conta?{" "}
               <button
                 onClick={() => navigate("/registrar")}
-                className="text-teal-600 hover:text-teal-700 font-semibold transition-colors"
+                className="font-semibold text-teal-600 transition-colors hover:text-teal-700 dark:text-teal-300 dark:hover:text-teal-200"
               >
                 Criar conta
               </button>
@@ -127,21 +148,24 @@ function Login() {
 
       {/* Lado Direito - Animação */}
       <motion.div
-        initial={{ x: 100, opacity: 0 }}
+        initial={{ x: 60, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="hidden lg:flex flex-1 relative items-center justify-center overflow-hidden"
+        transition={{ duration: 0.35, ease: [0.25, 0.8, 0.25, 1] }}
+        className="relative hidden flex-1 items-center justify-center overflow-hidden lg:flex"
         style={{ clipPath: "url(#wave-clip-left)" }}
       >
         <AnimatedBackground />
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/65 opacity-0 transition-opacity dark:opacity-100" />
         <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
+          initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.4, duration: 0.8 }}
+          transition={{ delay: 0.15, duration: 0.4 }}
           className="relative z-10 text-center space-y-6 px-8"
         >
-          <h3 className="text-4xl font-bold text-gray-900">Equilibre Foco e Relaxamento</h3>
-          <p className="text-lg text-gray-700 max-w-md mx-auto">
+          <h3 className="text-4xl font-bold text-slate-900 dark:text-slate-100">
+            Equilibre Foco e Relaxamento
+          </h3>
+          <p className="mx-auto max-w-md text-lg text-slate-700 dark:text-slate-200">
             O Janus ajuda você a organizar tarefas com inteligência e recuperar energia com técnicas
             de relaxamento guiadas.
           </p>

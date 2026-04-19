@@ -17,13 +17,13 @@ export default function ErrorMessage({ message, onDismiss }: ErrorMessageProps) 
           transition={{ duration: 0.3 }}
           className="overflow-hidden"
         >
-          <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
-            <AlertCircle className="text-red-600 shrink-0 mt-0.5" size={20} />
-            <p className="text-red-600 text-sm flex-1">{message}</p>
+          <div className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/40 dark:bg-red-950/40">
+            <AlertCircle className="mt-0.5 shrink-0 text-red-600 dark:text-red-300" size={20} />
+            <p className="flex-1 text-sm text-red-600 dark:text-red-300">{message}</p>
             {onDismiss && (
               <button
                 onClick={onDismiss}
-                className="text-red-400 hover:text-red-600 transition-colors shrink-0"
+                className="shrink-0 text-red-400 transition-colors hover:text-red-600 dark:text-red-400 dark:hover:text-red-200"
                 aria-label="Fechar mensagem de erro"
               >
                 <X size={18} />
